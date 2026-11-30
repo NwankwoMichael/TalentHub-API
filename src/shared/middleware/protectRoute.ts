@@ -6,9 +6,7 @@ import { JWTExpiredError } from "../errors/JWTExpiredError.js";
 import { JWTInvalidError } from "../errors/JWTInvalidError.js";
 import type { JwtUserPayload } from "../../shared/types/types.js";
 import { env } from "../config/env.js";
-import { AuthService } from "../../modules/auth/services/auth.services.js";
-
-const authService = new AuthService();
+import { authServices } from "../../modules/auth/services/auth.services.js";
 
 export const protectRoute = catchAsync(
   async (req: Request, _res: Response, next: NextFunction) => {
@@ -36,7 +34,7 @@ export const protectRoute = catchAsync(
       throw error;
     }
 
-    const activeUser = await authService.verifyActiveUser(decoded.userId);
+    const activeUser = await authServices.verifyActiveUser(decoded.userId);
     req.currentUser = activeUser;
     next();
   },

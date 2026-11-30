@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { CompanyServices } from "../services/company.services.js";
+import { companyServices } from "../services/company.services.js";
 import { catchAsync } from "../../../shared/utils/catchAsync.js";
 import {
   type CompanyIdParamInput,
@@ -9,8 +9,6 @@ import {
   type ListCompaniesQuery,
   type UpdateCompanyInput,
 } from "../dto/company.dto.js";
-
-const companyServices = new CompanyServices();
 
 export const createCompany = catchAsync(
   async (req: Request, res: Response, _next: NextFunction) => {

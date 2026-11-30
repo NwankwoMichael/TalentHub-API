@@ -143,3 +143,5 @@ export class CompanyServices {
     await deleteCompanyDB(companyId);
   }
 }
+
+export const companyServices = new CompanyServices();

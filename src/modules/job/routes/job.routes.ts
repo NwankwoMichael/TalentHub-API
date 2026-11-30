@@ -29,6 +29,11 @@ import {
 import { CompanyIdParamSchema } from "../../company/dto/company.dto.js";
 
 import {
+  addBookmark,
+  removeBookmark,
+} from "../../bookmark/controllers/bookmark.controllers.js";
+
+import {
   createJob,
   getJobById,
   getJobBySlug,
@@ -37,6 +42,7 @@ import {
   updateJob,
   deleteJob,
 } from "../controllers/job.controllers.js";
+import { BookmarkJobParamSchema } from "../../bookmark/dto/bookmark.dto.js";
 
 const jobRouter = Router();
 
@@ -57,6 +63,13 @@ jobRouter.post(
   validateParams(JobApplyParamsSchema),
   validateBody(CreateApplicationSchema),
   createApplication,
+);
+
+jobRouter.post(
+  "/:jobId/bookmark",
+  restrictTo("CANDIDATE"),
+  validateParams(BookmarkJobParamSchema),
+  addBookmark,
 );
 
 jobRouter.get(
@@ -80,6 +93,13 @@ jobRouter.patch(
   validateParams(JobIdParamSchema),
   validateBody(UpdateJobSchema),
   updateJob,
+);
+
+jobRouter.delete(
+  "/:jobId/bookmark",
+  restrictTo("CANDIDATE"),
+  validateParams(BookmarkJobParamSchema),
+  removeBookmark,
 );
 
 jobRouter.delete(

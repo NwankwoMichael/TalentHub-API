@@ -20,7 +20,7 @@ import { UnauthorizedError } from "../../../shared/errors/unauthorizedError.js";
 import { ForbiddenError } from "../../../shared/errors/forbiddenError.js";
 import { checkUserStatus } from "../../../shared/utils/checkUserStatus.js";
 
-export class AuthService {
+export class AuthServices {
   async registerUser(
     data: Omit<RegisterInput, "passwordConfirm">,
   ): Promise<UserResponse> {
@@ -94,3 +94,5 @@ export class AuthService {
     return user;
   }
 }
+
+export const authServices = new AuthServices();

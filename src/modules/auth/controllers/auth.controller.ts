@@ -1,16 +1,14 @@
 import type { Request, Response, NextFunction } from "express";
-import { type RegisterInput } from "../dto/register/register.validation.dto.js";
-import { AuthService } from "../services/auth.services.js";
-import { type LoginInput } from "../dto/login/login.validation.dto.js";
-import { catchAsync } from "../../../shared/utils/catchAsync.js";
 
-const authService = new AuthService();
+import { authServices } from "../services/auth.services.js";
+
+import { catchAsync } from "../../../shared/utils/catchAsync.js";
 
 export const registerUser = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const { email, password, role } = req.body;
 
-    const newUser = await authService.registerUser({
+    const newUser = await authServices.registerUser({
       email,
       password,
       role,
@@ -32,7 +30,7 @@ export const loginUser = catchAsync(
   async (req: Request, res: Response, _next: NextFunction) => {
     const { email, password } = req.body;
 
-    const existingUser = await authService.loginUser({ email, password });
+    const existingUser = await authServices.loginUser({ email, password });
 
     res.status(200).json({
       success: true,

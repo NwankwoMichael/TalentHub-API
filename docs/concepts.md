@@ -865,19 +865,100 @@ DELETE /users/me
 
 PATCH /users/me/status
 
-<!--
+---
 
- (profile.dto.ts -> profile.types.ts -> profile.repositories.ts -> profile.services.ts -> profile.controllers.ts -> profile.routes.ts)
+Phase 11: Bookmark Module
 
- -->
+## Main Goal:
+
+Allow candidates to save jobs they are interested in and apply later.
+
+## Why Bookmarks Matter:
+
+Without bookmarks:
+Candidate
+↓
+Find Job
+↓
+Leave App
+↓
+Forget Job
+
+With bookmarks:
+Candidate
+↓
+Find Job
+↓
+Bookmark Job
+↓
+Return Later
+↓
+Apply
+
+So you can say bookmarking increases user retention.
+
+<!-- Assignment 11.1 -->
+
+Domain Questions
+
+## Can a Candidate bookmark a job multiple times?
+
+Answer:
+No. It is one bookmark per job.
+
+## Can Employers Bookmark Jobs?
+
+No. Bookmarked jobs are a candidate feature. So, we will be using restrictTo("CANDIDATE") in the bookmarks route
+
+## Can Candidates Bookmark Closed Jobs?
+
+No. Because there is no future benefit for a closed or expired job.
+
+<!-- Assignment 11.2 -->
+
+Repository Design
+
+Considering:
+model Bookmark {
+id
+userId
+jobId
+
+@@unique([userId, jobId])
+}
+
+Repository methods:
+createBookmarkDB()
+
+findBookmarkByUserAndJobDB()
+
+findBookmarkByIdDB()
+
+findUserBookmarksDB()
+
+deleteBookmarkDB()
+
+Assignment 11.3
+
+## DTO Design
+
+Create Bookmark
+Body might not even be needed
+
+Route: POST /jobs/:jobID/bookmark
+job ID already esists in params
+
+Meaning:
+JobBookmarkParamsSchema may just be enough
+
+List Bookmarks
+
+BookmarkQuerySchema with page, limit for pagination
 
   <!-- 
   
   LinkedIn Posts Going Forward
 
-And absolutely.
-
-For future reference I'll point them out when I see them.
 
 Examples of good future posts:
 
