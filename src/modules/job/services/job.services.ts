@@ -3,7 +3,7 @@ import { generateSlug } from "../../../shared/config/slugs/generateSlug.js";
 import { logger } from "../../../shared/lib/logger.js";
 import { NotFoundError } from "../../../shared/errors/notfoundError.js";
 import { ValidationError } from "../../../shared/errors/validationError.js";
-import { CompanyServices } from "../../company/services/company.services.js";
+import { companyServices } from "../../company/services/company.services.js";
 
 import type {
   CreateJobInput,
@@ -24,8 +24,6 @@ import {
 } from "../repositories/job.repositories.js";
 
 import type { JobData } from "../types/jobs.types.js";
-
-const companyServices = new CompanyServices();
 
 export class JobServices {
   async verifyJobOwnership(
@@ -161,3 +159,5 @@ export class JobServices {
     await deleteJobDB(jobId);
   }
 }
+
+export const jobServices = new JobServices();
