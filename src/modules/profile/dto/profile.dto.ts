@@ -23,10 +23,6 @@ export const CreateProfileSchema = z.object({
     .max(60, { error: "Years of experience cannot exceed 60" })
     .optional(),
 
-  resume_Url: z
-    .httpUrl({ error: "Resume URL must be a valid HTP/HTTPS URL" })
-    .optional(),
-
   skills: z
     .array(
       z

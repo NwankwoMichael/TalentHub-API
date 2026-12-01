@@ -16,7 +16,10 @@ import {
   getMyProfile,
   getCandidateProfile,
   deleteMyProfile,
+  uploadMyResume,
+  deleteMyResume,
 } from "../controllers/profile.controllers.js";
+import { uploadSingleResume } from "../../../shared/middleware/upload.js";
 
 const profileRouter = Router();
 
@@ -38,7 +41,16 @@ profileRouter.patch(
   updateMyProfile,
 );
 
+profileRouter.patch(
+  "/me/resume",
+  restrictTo("CANDIDATE"),
+  uploadSingleResume,
+  uploadMyResume,
+);
+
 profileRouter.delete("/me", restrictTo("CANDIDATE"), deleteMyProfile);
+
+profileRouter.delete("/me/resume", restrictTo("CANDIDATE"), deleteMyResume);
 
 profileRouter.get(
   "/:userId",

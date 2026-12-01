@@ -21,7 +21,6 @@ export async function createProfileDB(
       ...(data.years_of_experience !== undefined && {
         years_of_experience: data.years_of_experience,
       }),
-      ...(data.resume_Url !== undefined && { resume_Url: data.resume_Url }),
     },
   });
 }
@@ -51,7 +50,7 @@ export async function updateProfileDB(
       ...(data.years_of_experience !== undefined && {
         years_of_experience: data.years_of_experience,
       }),
-      ...(data.resume_Url !== undefined && { resume_Url: data.resume_Url }),
+
       ...(data.skills !== undefined && { skills: data.skills }),
     },
   });
@@ -60,5 +59,22 @@ export async function updateProfileDB(
 export async function deleteProfileDB(userId: string): Promise<void> {
   await prisma.profile.delete({
     where: { userId },
+  });
+}
+
+export async function updateProfileResumeDB(
+  userId: string,
+  resumeUrl: string,
+): Promise<ProfileData> {
+  return prisma.profile.update({
+    where: { userId },
+    data: { resume_Url: resumeUrl },
+  });
+}
+
+export async function clearProfileResumeDB(userId: string): Promise<void> {
+  await prisma.profile.update({
+    where: { userId },
+    data: { resume_Url: null },
   });
 }

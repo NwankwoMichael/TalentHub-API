@@ -27,4 +27,10 @@ export const env = {
   jwtAccessSecret: checkEnvVariables("JWT_ACCESS_SECRET"),
 
   jwtAccessExpiresIn: checkEnvVariables("JWT_EXPIRES_IN") as StringValue,
+
+  cloudinaryName: checkEnvVariables("CLOUDINARY_CLOUD_NAME"),
+
+  cloudinaryApiKey: checkEnvVariables("CLOUDINARY_API_KEY"),
+
+  cloudinaryApiSecret: checkEnvVariables("CLOUDINARY_API_SECRET"),
 } as const;
