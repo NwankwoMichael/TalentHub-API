@@ -1,15 +1,23 @@
+import {
+  deleteResumeFromCloudinary,
+  uploadResumeToCloudinary,
+} from "../../../shared/config/cloudinary.config.js";
 import { BadRequestError } from "../../../shared/errors/badRequestError.js";
 import { ConflictError } from "../../../shared/errors/conflictError.js";
 import { NotFoundError } from "../../../shared/errors/notfoundError.js";
+import { logger } from "../../../shared/lib/logger.js";
+import { hasActiveApplicationsDB } from "../../application/repositories/application.repositories.js";
 import type {
   CreateProfileInput,
   UpdateProfileInput,
 } from "../dto/profile.dto.js";
 import {
+  clearProfileResumeDB,
   createProfileDB,
   deleteProfileDB,
   findProfileByUserIdDB,
   updateProfileDB,
+  updateProfileResumeDB,
 } from "../repositories/profile.repositories.js";
 import type { ProfileData, ProfileResponse } from "../types/profile.types.js";
 
@@ -68,6 +76,55 @@ export class ProfileServices {
     }
 
     return profile;
+  }
+
+  async uploadResumeService(
+    userId: string,
+    file: Express.Multer.File | undefined,
+  ) {
+    if (!file) {
+      throw new BadRequestError("Resume file is required");
+    }
+
+    const profile = await this.getProfileByUserIdService(userId);
+
+    if (profile.resume_Url) {
+      try {
+        await deleteResumeFromCloudinary(userId, profile.resume_Url);
+      } catch (error) {
+        logger.warn(
+          {
+            userId,
+            err: error,
+          },
+          "Failed to delete previous resume from Cloudinary",
+        );
+      }
+    }
+
+    const { url } = await uploadResumeToCloudinary(file.buffer, userId);
+
+    return await updateProfileResumeDB(userId, url);
+  }
+
+  async deleteResumeService(userId: string) {
+    const profile = await this.getProfileByUserIdService(userId);
+
+    if (!profile.resume_Url) {
+      throw new BadRequestError("No resume found to delete");
+    }
+
+    const hasActiveApplications = await hasActiveApplicationsDB(userId);
+
+    if (hasActiveApplications) {
+      throw new BadRequestError(
+        "Cannot delete your resume while you have active job applications",
+      );
+    }
+
+    await deleteResumeFromCloudinary(userId, profile.resume_Url);
+
+    return await clearProfileResumeDB(userId);
   }
 }
 

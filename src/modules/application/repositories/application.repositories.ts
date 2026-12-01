@@ -169,3 +169,23 @@ export async function findApplicationByCandidateAndJobDB(
     },
   });
 }
+
+export async function hasActiveApplicationsDB(
+  userId: string,
+): Promise<boolean> {
+  const activeApplication = await prisma.application.findFirst({
+    where: {
+      userId,
+      status: {
+        in: [
+          ApplicationStatus.PENDING,
+          ApplicationStatus.REVIEWED,
+          ApplicationStatus.INTERVIEW,
+        ],
+      },
+    },
+    select: { id: true },
+  });
+
+  return Boolean(activeApplication);
+}

@@ -955,6 +955,41 @@ List Bookmarks
 
 BookmarkQuerySchema with page, limit for pagination
 
+PHASE 12: Upload with Cloudinary
+
+<!-- Assignment 12.1 -->
+
+Domain Questions:
+Can Candidates Upload Multiple Resumes?
+For now no. A candidate should only upload a single resumes.
+
+Profile should contain resume_Url not resumeUrls[]
+
+Can Employess Upload Resumes?
+No, only candidates looking to apply to jobs can upload resume as resume belongs to the candidate profile.
+
+Can Resume be deleted?
+Yes, candidate can DELETE /profile/me/resume which simply sets resume_Url to null.
+
+<!-- Assignment 12.2 -->
+
+Cloudinary Research
+
+Packages: npm install cloudinary multer
+npm install -D @types/multer
+
+Env variables:
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
+Note: I decided to enhance the platform by enabling upload for resume via cloudinary which is more practical than candidate having to always pass resume_url via req.body. I also decided to give Candidates control over their profile data by implementing a full cycle upload flow so candidates can both upload and delete their resume however, I made sure a candidate can only delete their resume if they don't have an application which status is either PENDING, INTERVIEW, or REVIEWED in order to not allow candidate bypass the rule of only interacting with jobs via application when their profile is complete. I believe this makes more sense and makes life for the employer easier.
+
+I extracted the resume url reference and saved it to the DB to avoid hogh storage use and engineered the upload to replace prior upload upon every new upload to avoid orphaned uploads on the platform and also upon delete, I made sure both the DB and the cloudinary storage is cleared of the resume intended for delete to elimate orphaned data.
+
+Edge Case:
+One edge case I handled for cross-format replacements (which is when a user tries to replace a PDF format resume with a DOCX) which would have led to Cloudinary storing these different uploads under two different buckets because of the separate format. I made sure to check if profile.resume_Url exists and calling deleteResumeFromCloudinary before uploadResumeToCloudinary if it does, to guarantee zero leftovers across formats.
+
   <!-- 
   
   LinkedIn Posts Going Forward
@@ -1040,5 +1075,26 @@ Testing
 (Jest / Vitest / Supertest)
 
 because by then the domain is stable.
+
+Phase 12
+✅ Cloudinary Resume Uploads
+
+Phase 13
+✅ Redis Caching
+
+Phase 14
+✅ Redis Rate Limiting
+
+Phase 15
+✅ Swagger/OpenAPI
+
+Phase 16
+✅ Vitest + Supertest
+
+Phase 17
+✅ Docker
+
+Phase 18
+✅ Deployment
 
     -->

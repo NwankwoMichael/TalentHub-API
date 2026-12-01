@@ -77,3 +77,31 @@ export const getCandidateProfile = catchAsync(
     });
   },
 );
+
+export const uploadMyResume = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const { id: userId } = req.currentUser!;
+
+    const profile = await profileServices.uploadResumeService(userId, req.file);
+
+    const resumeUrl = profile.resume_Url;
+
+    res.status(200).json({
+      status: "success",
+      data: { resume_Url: resumeUrl },
+    });
+  },
+);
+
+export const deleteMyResume = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const { id: userId } = req.currentUser!;
+
+    await profileServices.deleteResumeService(userId);
+
+    res.status(200).json({
+      status: "success",
+      message: "Resume removed successfully",
+    });
+  },
+);
