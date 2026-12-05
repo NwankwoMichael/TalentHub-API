@@ -20,6 +20,7 @@ import {
   deleteMyResume,
 } from "../controllers/profile.controllers.js";
 import { uploadSingleResume } from "../../../shared/middleware/upload.js";
+import { uploadLimiter } from "../../../shared/middleware/rateLimiter.js";
 
 const profileRouter = Router();
 
@@ -44,6 +45,7 @@ profileRouter.patch(
 profileRouter.patch(
   "/me/resume",
   restrictTo("CANDIDATE"),
+  uploadLimiter,
   uploadSingleResume,
   uploadMyResume,
 );

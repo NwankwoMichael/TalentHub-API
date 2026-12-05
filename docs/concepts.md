@@ -990,10 +990,61 @@ I extracted the resume url reference and saved it to the DB to avoid hogh storag
 Edge Case:
 One edge case I handled for cross-format replacements (which is when a user tries to replace a PDF format resume with a DOCX) which would have led to Cloudinary storing these different uploads under two different buckets because of the separate format. I made sure to check if profile.resume_Url exists and calling deleteResumeFromCloudinary before uploadResumeToCloudinary if it does, to guarantee zero leftovers across formats.
 
-  <!-- 
-  
-  LinkedIn Posts Going Forward
+Phase 13: Redis-backed rate limiting and caching
 
+I decided to break this into two clean phases so I can build and test each layer properly:
+
+Phase 1: Redis client setup(ioredis) + Tiered Rate Limiting (express-rate-limit + rate-limit-redis).
+
+Phase 2: Cache-aside pattern & smart cache invalidation for high-traffic public endpoints (GET /job, GET /job.:id, GET /company).
+
+Redis client setup
+
+Step 1: Install packages & Add Env Variable
+
+Step 2: iniitialize a single shared Redis instance using env.redisUrl, attach Pino event listeners (connect, error), and export clean cache helper utilities (getCache, setCache, deleteCache, deleteCacheByPattern) so services never deal with raw JSON.parse / JSON.stringify or Redis SCAN boilerplate.
+
+Step 3: Create a middleware for rateLimiter.ts whose responsibility would be to use express-rate-limit backed by RedisStore (rate-limit-redis) so rate-limit counters persist across server restarts and horizontal instances.
+
+Tiered Limiters to Export:
+
+1. globalLimiter: Mounted on /talenthub/api/v1 - e.g., 100 requests per IP to prevent general API scraping/DDoS.
+
+2. authLimiter: Mounted on /talenthub/api/v1/auth -e.g., 10 requests per 15 minutes per IP to block credential stuffing and brute-force login/register attempts.
+
+3. uploadLimiter: Mounted on PATCH /profile/me/resume - e.g., 10 uploads per hour per IP/user to protect Cloudinary bandwith and quota.
+
+Error Formatting: Customize the handler option on rateLimit(...) so rate-limit rejections match the global error JSON structure ({success: false, message: "Too many requests...", code: "TOO_MANY_REQUESTS" with HTTP 429})
+
+Redis caching
+
+I will implement four(4) cache helpers in the src/shared/lib/cache.ts for database optimization
+
+1. getCache<T>(Key: string):Promise<T \ null>
+   Calls await redis.get(key). If null, returns null; otherwise returns JSON.parse(cached) as T.
+
+2. setCache(key: string, value: unknown, ttlSeconds = 300): Promise<void>
+   Calls await redis.set(key, JSON.stringify(value), "EX", ttlSeconds)
+
+3. deleteCache(key: string):Promise<void>
+   Calls await redis.del(key).
+
+4. deleteCacheByPattern(pattern: string):Promise<void>
+   Uses redis.scanStream({match: pattern, count: 100}) to collect matching keys (e.g., "jobs:list:\*") and delete them via redis.del(...key) when keys.length > 0
+
+Nextup, I wired caching in JobServices & CompanyServices and also added a Deterministic List Key Helper in cache.ts for sorting query keys before stringifying so ?page=1&limit=20 and ?limit=20&page=1 hit the exact same cache key
+
+PHASE 14: API Documentation (Swagger / OpenAPI)
+
+Since I am using Zod v4(z.uuid(), z.httpUrl(), z.int()), @asteasolutions/zod-to-openapi (with swagger-ui-express) would be the cleanest tool to generate an OpenAPI 3.0/3.1 spec directly from my existing DTOs without rewriting schemas in YAML
+
+The entire REST API-all 6 modules, 26 endpoints, and 19 reusable schemas-is now live, interactive, and exportable via /docs.json
+
+TalentHub OpenAPI/Swagger Documentation is now live @ http://localhost:5005/talenthub/api/v1/docs/
+
+  <!--
+
+LinkedIn Posts Going Forward
 
 Examples of good future posts:
 
@@ -1027,8 +1078,8 @@ Lessons Learned
 Solution
 
 which generally perform much better among engineers.
-  
-   -->
+
+-->
 
    <!-- 
    

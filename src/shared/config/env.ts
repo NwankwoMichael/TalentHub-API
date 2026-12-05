@@ -33,4 +33,6 @@ export const env = {
   cloudinaryApiKey: checkEnvVariables("CLOUDINARY_API_KEY"),
 
   cloudinaryApiSecret: checkEnvVariables("CLOUDINARY_API_SECRET"),
+
+  redisUrl: checkEnvVariables("REDIS_URL"),
 } as const;

@@ -1,3 +1,4 @@
+import "./shared/lib/zod-openapi.js";
 import { createApp } from "./app.js";
 import { prisma } from "./shared/config/prisma.js";
 import { logger } from "./shared/lib/logger.js";
