@@ -5,11 +5,14 @@ import { jobRouter } from "../../modules/job/routes/job.routes.js";
 import { applicationRouter } from "../../modules/application/routes/application.routes.js";
 import { profileRouter } from "../../modules/profile/routes/profile.routes.js";
 import { bookmarkRouter } from "../../modules/bookmark/routes/bookmark.routes.js";
+import { authLimiter, globalLimiter } from "../middleware/rateLimiter.js";
 
 const talentHubAPIRouter = Router();
 
-talentHubAPIRouter.use("/auth", authRouter);
-talentHubAPIRouter.use("/company", companyRouter);
+talentHubAPIRouter.use(globalLimiter);
+
+talentHubAPIRouter.use("/auth", authLimiter, authRouter);
+talentHubAPIRouter.use("/companies", companyRouter);
 talentHubAPIRouter.use("/jobs", jobRouter);
 talentHubAPIRouter.use("/applications", applicationRouter);
 talentHubAPIRouter.use("/profile", profileRouter);

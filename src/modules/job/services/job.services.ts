@@ -19,11 +19,28 @@ import {
   findJobsByCompanyDB,
   updateJobDB,
   deleteJobDB,
-  countActiveApplicationsDB,
   countAllApplicationsDB,
 } from "../repositories/job.repositories.js";
 
 import type { JobData } from "../types/jobs.types.js";
+import {
+  buildListCacheKey,
+  deleteCache,
+  deleteCachedByPattern,
+  getCache,
+  setCache,
+} from "../../../shared/lib/cache.js";
+
+const JOB_CACHE_TTL = 300;
+const JOB_LIST_CACHE_TTL = 120;
+
+const JOB_CACHE_KEYS = {
+  byId: (jobId: string) => `jobs:id:${jobId}`,
+  bySlug: (slug: string) => `jobs:slug:${slug}`,
+  byCompany: (companyId: string) => `jobs:company:${companyId}`,
+  list: (query: ListJobsQuery) => buildListCacheKey("jobs", query),
+  listPattern: "jobs:list:*",
+};
 
 export class JobServices {
   async verifyJobOwnership(
@@ -60,10 +77,24 @@ export class JobServices {
 
     const slug = generateSlug(data.title);
 
-    return await createJobDB({ ...data, slug });
+    const newJob = await createJobDB({ ...data, slug });
+
+    await Promise.all([
+      deleteCachedByPattern(JOB_CACHE_KEYS.listPattern),
+      deleteCache(JOB_CACHE_KEYS.byCompany(data.companyId)),
+    ]);
+
+    return newJob;
   }
 
   async getJobByIdService(jobId: string): Promise<JobData> {
+    const cacheKey = JOB_CACHE_KEYS.byId(jobId);
+
+    const cachedJob = await getCache<JobData>(cacheKey);
+    if (cachedJob) {
+      return cachedJob;
+    }
+
     const job = await findJobByIdDB(jobId);
 
     if (!job) {
@@ -71,33 +102,64 @@ export class JobServices {
       throw new NotFoundError("Job not found");
     }
 
+    await setCache(cacheKey, job, JOB_CACHE_TTL);
     return job;
   }
 
   async getJobBySlugService(slug: string): Promise<JobData> {
-    const job = await findJobBySlugDB(slug);
+    const cacheKey = JOB_CACHE_KEYS.bySlug(slug);
 
+    const cachedJob = await getCache<JobData>(cacheKey);
+    if (cachedJob) {
+      return cachedJob;
+    }
+
+    const job = await findJobBySlugDB(slug);
     if (!job) {
       logger.error("No job matching provided job slug was found");
       throw new NotFoundError("Job not found");
     }
 
+    await setCache(cacheKey, job, JOB_CACHE_TTL);
+
     return job;
   }
 
   async listJobsService(query: ListJobsQuery): Promise<JobData[]> {
+    const cacheKey = JOB_CACHE_KEYS.list(query);
+
+    const cachedJobs = await getCache<JobData[]>(cacheKey);
+
+    if (cachedJobs) {
+      return cachedJobs;
+    }
+
     const { page, limit, ...filters } = query;
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(50, Math.max(1, limit));
     const skip = (safePage - 1) * safeLimit;
 
-    return findJobsDB(filters, skip, safeLimit);
+    const jobs = await findJobsDB(filters, skip, safeLimit);
+
+    await setCache(cacheKey, jobs, JOB_LIST_CACHE_TTL);
+
+    return jobs;
   }
 
   async getJobsByCompanyService(companyId: string): Promise<JobData[]> {
+    const cacheKey = JOB_CACHE_KEYS.byCompany(companyId);
+
+    const cachedJobs = await getCache<JobData[]>(cacheKey);
+    if (cachedJobs) {
+      return cachedJobs;
+    }
+
     await companyServices.getCompanyByIdService(companyId);
 
-    return await findJobsByCompanyDB(companyId);
+    const jobs = await findJobsByCompanyDB(companyId);
+
+    await setCache(cacheKey, jobs, JOB_LIST_CACHE_TTL);
+    return jobs;
   }
 
   async updateJobService(
@@ -133,10 +195,19 @@ export class JobServices {
         ? generateSlug(data.title)
         : undefined;
 
-    return await updateJobDB(jobId, {
+    const updaedJob = await updateJobDB(jobId, {
       ...data,
       ...(slug !== undefined && { slug }),
     });
+
+    await Promise.all([
+      deleteCache(JOB_CACHE_KEYS.byId(jobId)),
+      deleteCache(JOB_CACHE_KEYS.bySlug(job.slug)),
+      deleteCache(JOB_CACHE_KEYS.byCompany(job.companyId)),
+      deleteCachedByPattern(JOB_CACHE_KEYS.listPattern),
+    ]);
+
+    return updaedJob;
   }
 
   async deleteJobService(
@@ -144,9 +215,11 @@ export class JobServices {
     requesterId: string,
     requesterRole: UserRole,
   ): Promise<void> {
-    await this.verifyJobOwnership(jobId, requesterId, requesterRole);
-
-    // Since onDelete: Cascade is omitted, block delete if any application exists
+    const job = await this.verifyJobOwnership(
+      jobId,
+      requesterId,
+      requesterRole,
+    );
 
     const applicationsCount = await countAllApplicationsDB(jobId);
 
@@ -157,6 +230,13 @@ export class JobServices {
     }
 
     await deleteJobDB(jobId);
+
+    await Promise.all([
+      deleteCache(JOB_CACHE_KEYS.byId(jobId)),
+      deleteCache(JOB_CACHE_KEYS.bySlug(job.slug)),
+      deleteCache(JOB_CACHE_KEYS.byCompany(job.companyId)),
+      deleteCachedByPattern(JOB_CACHE_KEYS.listPattern),
+    ]);
   }
 }
 

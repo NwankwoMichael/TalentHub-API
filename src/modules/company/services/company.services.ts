@@ -23,6 +23,25 @@ import {
 import type { CompanyData } from "../types/companyTypes.js";
 import type { UserRole } from "@prisma/client";
 import { UnauthorizedError } from "../../../shared/errors/unauthorizedError.js";
+import {
+  buildListCacheKey,
+  deleteCache,
+  deleteCachedByPattern,
+  getCache,
+  setCache,
+} from "../../../shared/lib/cache.js";
+
+const COMPANY_CACHE_TTL = 300;
+const COMPANY_LIST_CACHE_TTL = 120;
+
+const COMPANY_CACHE_KEYS = {
+  byId: (companyId: string) => `companies:id:${companyId}`,
+  bySlug: (slug: string) => `companies:slug:${slug}`,
+  byOwnerId: (ownerId: string) => `companies:ownerId:${ownerId}`,
+  list: (page: number, limit: number) =>
+    buildListCacheKey("companies", { page, limit }),
+  listPattern: "companies:list:*",
+};
 
 export class CompanyServices {
   async verifyCompanyOwnership(
@@ -52,12 +71,26 @@ export class CompanyServices {
   ): Promise<CompanyData> {
     const slug = generateSlug(data.name);
 
-    const company = await createCompanyDB({ ...data, slug, ownerId });
+    const newCompany = await createCompanyDB({ ...data, slug, ownerId });
 
-    return company;
+    await Promise.all([
+      deleteCache(COMPANY_CACHE_KEYS.bySlug(newCompany.slug)),
+      deleteCache(COMPANY_CACHE_KEYS.byOwnerId(newCompany.ownerId)),
+      deleteCachedByPattern(COMPANY_CACHE_KEYS.listPattern),
+    ]);
+
+    return newCompany;
   }
 
   async getCompanyByIdService(companyId: string): Promise<CompanyData> {
+    const cacheKey = COMPANY_CACHE_KEYS.byId(companyId);
+
+    const cachedCompany = await getCache<CompanyData>(cacheKey);
+
+    if (cachedCompany) {
+      return cachedCompany;
+    }
+
     const company = await findCompanyById(companyId);
 
     if (!company) {
@@ -66,10 +99,20 @@ export class CompanyServices {
       throw new NotFoundError("Company not found");
     }
 
+    await setCache(cacheKey, company, COMPANY_CACHE_TTL);
+
     return company;
   }
 
   async getCompanyBySlugService(slug: string): Promise<CompanyData> {
+    const cacheKey = COMPANY_CACHE_KEYS.bySlug(slug);
+
+    const cachedCompany = await getCache<CompanyData>(cacheKey);
+
+    if (cachedCompany) {
+      return cachedCompany;
+    }
+
     const company = await findCompanyBySlug(slug);
 
     if (!company) {
@@ -78,23 +121,53 @@ export class CompanyServices {
       throw new NotFoundError("Company not found");
     }
 
+    await setCache(cacheKey, company, COMPANY_CACHE_TTL);
+
     return company;
   }
 
   async getCompaniesByOwnerService(ownerId: string): Promise<CompanyData[]> {
-    return await findCompaniesByOwner(ownerId);
+    const cacheKey = COMPANY_CACHE_KEYS.byOwnerId(ownerId);
+
+    const cachedCompanies = await getCache<CompanyData[]>(cacheKey);
+    if (cachedCompanies) {
+      return cachedCompanies;
+    }
+
+    const companies = await findCompaniesByOwner(ownerId);
+
+    if (!companies) {
+      logger.error("No company matching provided ownerID was found");
+      throw new NotFoundError(
+        `No company matching ownerId:${ownerId} was found`,
+      );
+    }
+
+    await setCache(cacheKey, companies, COMPANY_LIST_CACHE_TTL);
+    return companies;
   }
 
   async getCompanyByOwnerService(ownerId: string): Promise<CompanyData | null> {
-    return await findCompanyByOwner(ownerId);
+    const company = await findCompanyByOwner(ownerId);
+
+    return company;
   }
 
   async listCompaniesService(page = 1, limit = 20): Promise<CompanyData[]> {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(50, Math.max(1, limit));
-    const skip = (safePage - 1) * safeLimit;
 
+    const cacheKey = COMPANY_CACHE_KEYS.list(safePage, safeLimit);
+
+    const cachedCompanies = await getCache<CompanyData[]>(cacheKey);
+    if (cachedCompanies) {
+      return cachedCompanies;
+    }
+
+    const skip = (safePage - 1) * safeLimit;
     const companiesList = await findCompanies(skip, safeLimit);
+
+    await setCache(cacheKey, companiesList, COMPANY_LIST_CACHE_TTL);
 
     return companiesList;
   }
@@ -121,6 +194,13 @@ export class CompanyServices {
       ...(slug !== undefined && { slug }),
     });
 
+    await Promise.all([
+      deleteCache(COMPANY_CACHE_KEYS.byId(companyId)),
+      deleteCache(COMPANY_CACHE_KEYS.bySlug(company.slug)),
+      deleteCache(COMPANY_CACHE_KEYS.byOwnerId(company.ownerId)),
+      deleteCachedByPattern(COMPANY_CACHE_KEYS.listPattern),
+    ]);
+
     return updatedCompany;
   }
 
@@ -129,7 +209,11 @@ export class CompanyServices {
     requesterId: string,
     requesterRole: string,
   ) {
-    await this.verifyCompanyOwnership(companyId, requesterId, requesterRole);
+    const company = await this.verifyCompanyOwnership(
+      companyId,
+      requesterId,
+      requesterRole,
+    );
 
     if (requesterRole !== "ADMIN") {
       const activeJobsCount = await countActiveCompanyJobs(companyId);
@@ -141,6 +225,13 @@ export class CompanyServices {
       }
     }
     await deleteCompanyDB(companyId);
+
+    await Promise.all([
+      deleteCache(COMPANY_CACHE_KEYS.byId(companyId)),
+      deleteCache(COMPANY_CACHE_KEYS.bySlug(company.slug)),
+      deleteCache(COMPANY_CACHE_KEYS.byOwnerId(company.ownerId)),
+      deleteCachedByPattern(COMPANY_CACHE_KEYS.listPattern),
+    ]);
   }
 }
 
