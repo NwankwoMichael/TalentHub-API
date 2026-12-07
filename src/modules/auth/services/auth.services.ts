@@ -19,6 +19,8 @@ import { ConflictError } from "../../../shared/errors/conflictError.js";
 import { UnauthorizedError } from "../../../shared/errors/unauthorizedError.js";
 import { ForbiddenError } from "../../../shared/errors/forbiddenError.js";
 import { checkUserStatus } from "../../../shared/utils/checkUserStatus.js";
+import { NotificationType } from "@prisma/client";
+import { enqueueNotification } from "../../notification/queues/notification.queue.js";
 
 export class AuthServices {
   async registerUser(
@@ -42,6 +44,18 @@ export class AuthServices {
       email: normalizeEmail,
       password: hashedPassword,
       role: data.role,
+    });
+
+    await enqueueNotification({
+      userId: newUser.id,
+      recipientEmail: newUser.email,
+      type: NotificationType.WELCOME,
+      title: "Welcome to TalentHub!",
+      message:
+        newUser.role === "EMPLOYER"
+          ? "Your employer account is ready. Create your company profile to start posting jobs."
+          : "Your candidate account is ready. Complete your profile and upload your resume to apply for jobs.",
+      metadata: { role: newUser.role },
     });
 
     return {

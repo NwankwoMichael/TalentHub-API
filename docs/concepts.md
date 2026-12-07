@@ -1042,6 +1042,14 @@ The entire REST API-all 6 modules, 26 endpoints, and 19 reusable schemas-is now 
 
 TalentHub OpenAPI/Swagger Documentation is now live @ http://localhost:5005/talenthub/api/v1/docs/
 
+Phase 15: Event-Driven Notifications (BullMQ + In-App-DB + Email-Ready-Pipeline)
+
+Phase 16: Automated Integration Testing (Vitest + Supertest)
+
+Phase 17: Docker & Containerization (API + Worker + Postgres + Redis)
+
+Phase 18: Production Hardening & Deployment
+
   <!--
 
 LinkedIn Posts Going Forward

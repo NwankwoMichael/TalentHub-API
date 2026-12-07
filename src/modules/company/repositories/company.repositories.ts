@@ -94,6 +94,13 @@ export async function countActiveCompanyJobs(
   });
 }
 
+export async function findCompanyOwnerIDAndEmail(companyId: string) {
+  return await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { ownerId: true, name: true, owner: { select: { email: true } } },
+  });
+}
+
 export async function findCompaniesByOwner(
   companyOwnerId: string,
 ): Promise<CompanyData[]> {

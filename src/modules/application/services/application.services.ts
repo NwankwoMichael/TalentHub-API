@@ -1,4 +1,9 @@
-import { ApplicationStatus, JobStatus, Prisma } from "@prisma/client";
+import {
+  ApplicationStatus,
+  JobStatus,
+  NotificationType,
+  Prisma,
+} from "@prisma/client";
 
 import { prisma } from "../../../shared/config/prisma.js";
 
@@ -22,11 +27,7 @@ import type {
   UpdateApplicationStatusInput,
 } from "../dto/application.dto.js";
 
-import type {
-  ApplicationData,
-  ApplicationWithJob,
-  ApplicationWithApplicant,
-} from "../types/application.types.js";
+import type { ApplicationData } from "../types/application.types.js";
 
 import {
   createApplicationDB,
@@ -39,8 +40,12 @@ import {
   deleteApplicationDB,
 } from "../repositories/application.repositories.js";
 
+import { findCompanyOwnerIDAndEmail } from "../../company/repositories/company.repositories.js";
+
 import type { JobData } from "../../job/types/jobs.types.js";
 import { ConflictError } from "../../../shared/errors/conflictError.js";
+import { enqueueNotification } from "../../notification/queues/notification.queue.js";
+import { findUserById } from "../../auth/repositories/auth.repository.js";
 
 const profileServices = new ProfileServices();
 const companyServices = new CompanyServices();
@@ -109,7 +114,25 @@ export class ApplicationServices {
     await this.ensureNotAlreadyApplied(userId, jobId);
 
     try {
-      return await createApplicationDB(userId, jobId, data);
+      const application = await createApplicationDB(userId, jobId, data);
+
+      const company = await findCompanyOwnerIDAndEmail(job.companyId);
+      if (company) {
+        await enqueueNotification({
+          userId: company.ownerId,
+          recipientEmail: company.owner.email,
+          type: NotificationType.APPLICATION_SUBMITTED,
+          title: `New application for ${job.title}`,
+          message: `A candidate has submitted an application for ${job.title} at ${company.name}.`,
+          metadata: {
+            applicationId: application.id,
+            jobId: job.id,
+            companyId: job.companyId,
+          },
+        });
+      }
+
+      return application;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -163,7 +186,7 @@ export class ApplicationServices {
 
   async updateApplicationStatusService(
     applicationId: string,
-    updatefield: UpdateApplicationStatusInput,
+    updateField: UpdateApplicationStatusInput,
     currentUser: UserResponse,
   ) {
     const application = await this.checkApplicationByIdExists(applicationId);
@@ -182,7 +205,26 @@ export class ApplicationServices {
       currentUser.role,
     );
 
-    return await updateApplicationStatusDB(applicationId, updatefield);
+    const updated = await updateApplicationStatusDB(applicationId, updateField);
+
+    const applicant = await findUserById(application.userId);
+
+    await enqueueNotification({
+      userId: application.userId,
+      ...(applicant?.email !== undefined && {
+        recipientEmail: applicant.email,
+      }),
+      type: NotificationType.APPLICATION_STATUS_CHANGED,
+      title: `Application status updated: ${updateField.status}`,
+      message: `Your application for ${job.title} is now ${updateField.status}`,
+      metadata: {
+        applicationId: application.id,
+        jobId: job.id,
+        status: updateField.status,
+      },
+    });
+
+    return updated;
   }
 
   async withdrawApplicationService(
@@ -209,6 +251,25 @@ export class ApplicationServices {
     }
 
     await withdrawApplicationDB(applicationId);
+
+    const job = await findJobByIdDB(application.jobId);
+
+    if (job) {
+      const company = await findCompanyOwnerIDAndEmail(job.companyId);
+      if (company) {
+        await enqueueNotification({
+          userId: company.ownerId,
+          recipientEmail: company.owner.email,
+          type: NotificationType.APPLICATION_WITHDRAWN,
+          title: `Application withdrawn for ${job.title}`,
+          message: `A candidate has withdrawn their application for "${job.title}".`,
+          metadata: {
+            applicationId: application.id,
+            jobId: job.id,
+          },
+        });
+      }
+    }
   }
 
   async deleteApplicationService(applicationId: string): Promise<void> {
