@@ -1045,6 +1045,145 @@ TalentHub OpenAPI/Swagger Documentation is now live @ http://localhost:5005/tale
 Phase 15: Event-Driven Notifications (BullMQ + In-App-DB + Email-Ready-Pipeline)
 
 Phase 16: Automated Integration Testing (Vitest + Supertest)
+The logs that proves my integration test for all modules and event-driven notification feature via BullMQ works:
+
+PS C:\talenthub-api> npm run test
+
+> talenthub-api@1.0.0 test
+> dotenv -e .env.test -- vitest run
+
+RUN v5.1.2 C:/talenthub-api
+
+Loaded Prisma config from prisma7.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "TalentHub_test", schema "public" at "localhost:5432"
+
+2 migrations found in prisma/migrations
+
+No pending migrations to apply.
+stdout | tests/integration/company-job.test.ts
+◇ injected env (2) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+[2026-12-09 15:51:13.729 -0800] INFO (5452): Connected to Redis
+[2026-12-09 15:51:13.743 -0800] INFO (5452): BullMq Redis connection established
+[2026-12-09 15:51:13.749 -0800] INFO (5452): Redis is ready
+[2026-12-09 15:51:18.086 -0800] INFO (5452): CACHE MISS
+key: "companies:slug:paystack-nigeria-1864"
+[2026-12-09 15:51:18.983 -0800] ERROR (5452): Only company owner or ADMIN can commit an update
+[2026-12-09 15:51:19.791 -0800] INFO (5452): CACHE MISS
+key: "jobs:list:{\"limit\":20,\"location\":\"REMOTE\",\"page\":1,\"search\":\"TypeScript\",\"workType\":\"FULLTIME\"}"
+[2026-12-09 15:51:20.411 -0800] INFO (5452): Redis connection closed
+✓ tests/integration/company-job.test.ts (6 tests) 3231ms
+✓ Company & Job Integration Tests (6)
+✓ allows an EMOLOYER to create a company and look it up by slug 911ms
+✓ blocks a CANDIDATE from creating a company with 403 351ms
+✓ prevents another EMPLOYER from updating a company they do not own 540ms
+✓ blocks deleting a company that still has active jobs 397ms
+✓ filters jobs by location, workType, and search term with pagination 432ms
+✓ blocks deleting a job that already has applications 587ms
+stdout | tests/integration/auth.test.ts
+◇ injected env (2) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+[2026-12-09 15:51:21.946 -0800] INFO (17444): BullMq Redis connection established
+[2026-12-09 15:51:21.950 -0800] INFO (17444): Connected to Redis
+[2026-12-09 15:51:21.959 -0800] INFO (17444): Redis is ready
+[2026-12-09 15:51:28.193 -0800] INFO (17444): Redis connection closed
+✓ tests/integration/auth.test.ts (8 tests) 3299ms
+✓ Auth & RBAC Integration Tests (8)
+✓ POST /auth/register (3)
+✓ registers a new CANDIDATE and returns 201 818ms
+✓ rejects duplicate email registration with 409 340ms
+✓ POST /auth/login (3)
+✓ logs in an active user and returns an accessToken 462ms
+✓ rejects invalid password with 401 454ms
+✓ blocks SUSPENDED users from logging in with 403 331ms
+✓ Protected Route JWT Guard (2)
+✓ allows access to protected routes when a valid Bearer token is provided 488ms
+stdout | tests/integration/application-notification.test.ts
+◇ injected env (2) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+[2026-12-09 15:51:29.752 -0800] INFO (12812): BullMq Redis connection established
+[2026-12-09 15:51:29.756 -0800] INFO (12812): Connected to Redis
+[2026-12-09 15:51:29.770 -0800] INFO (12812): Redis is ready
+[2026-12-09 15:51:32.842 -0800] INFO (12812): Notification worker started
+[2026-12-09 15:51:34.043 -0800] INFO (12812): In-app notification persisted
+notificaitonId: "bdecae4c-2b92-4162-af7c-e19c9aa6dc38"
+userId: "36092c3a-a56b-429d-9356-c8119d675fbb"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:34.043 -0800] INFO (12812): Email notification channel ready (stubbed)
+to: "user_1796860293396_puryihspgdl@example.com"
+subkect: "New application for Software Developer"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:34.050 -0800] INFO (12812): Notification job completed
+jobId: "1"
+type: "APPLICATION_SUBMITTED"
+userId: "36092c3a-a56b-429d-9356-c8119d675fbb"
+[2026-12-09 15:51:34.814 -0800] INFO (12812): In-app notification persisted
+notificaitonId: "e9e5928d-a5aa-4ce1-aa63-0f536971af05"
+userId: "c1e95eab-169a-424d-b779-1fd6fcd27299"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:34.814 -0800] INFO (12812): Email notification channel ready (stubbed)
+to: "user_1796860294472_7iyjc2qtvh7@example.com"
+subkect: "New application for Software Developer"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:34.818 -0800] INFO (12812): Notification job completed
+jobId: "1"
+type: "APPLICATION_SUBMITTED"
+userId: "c1e95eab-169a-424d-b779-1fd6fcd27299"
+[2026-12-09 15:51:34.829 -0800] ERROR (12812): You alreasy applied for this job
+[2026-12-09 15:51:35.355 -0800] INFO (12812): In-app notification persisted
+notificaitonId: "6771f504-c0a3-4f15-b7e1-5d69602d4914"
+userId: "54d89f81-ac74-4c91-a422-0613018ba743"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:35.355 -0800] INFO (12812): Email notification channel ready (stubbed)
+to: "user_1796860295021_m1ehlhdsh6s@example.com"
+subkect: "New application for Software Developer"
+type: "APPLICATION_SUBMITTED"
+[2026-12-09 15:51:35.358 -0800] INFO (12812): Notification job completed
+jobId: "1"
+type: "APPLICATION_SUBMITTED"
+userId: "54d89f81-ac74-4c91-a422-0613018ba743"
+[2026-12-09 15:51:35.397 -0800] INFO (12812): In-app notification persisted
+notificaitonId: "1039f387-5e50-48fe-8ce6-8fae1d4d9fc5"
+userId: "8d2f2997-30a0-467f-8b71-f3a429e65d46"
+type: "APPLICATION_STATUS_CHANGED"
+[2026-12-09 15:51:35.397 -0800] INFO (12812): Email notification channel ready (stubbed)
+to: "user_1796860295150_35kcy7cre5y@example.com"
+subkect: "Application status updated: INTERVIEW"
+type: "APPLICATION_STATUS_CHANGED"
+[2026-12-09 15:51:35.400 -0800] INFO (12812): Notification job completed
+jobId: "2"
+type: "APPLICATION_STATUS_CHANGED"
+userId: "8d2f2997-30a0-467f-8b71-f3a429e65d46"
+[2026-12-09 15:51:35.995 -0800] INFO (12812): CACHE MISS
+key: "jobs:id:60a4f542-76ef-4537-8714-1640efbde05f"
+[2026-12-09 15:51:36.078 -0800] INFO (12812): Notification worker stopped
+✓ tests/integration/application-notification.test.ts (4 tests) 3261ms
+✓ Applications, Bookmarks & Async BullMQ Notifications Integration Tests (4)
+✓ delivers an APPLICATION_SUBMITTED notification to the employer when a candidate applies 1433ms
+✓ prevents duplicate applications to the same job with 400 or 409 555ms
+✓ notifies candidate on status update, supports mark-as-read, read-all, delete, and blocks cross-user access 650ms
+✓ supports bookmarking, filtering bookmarks, and removing bookmarks 588ms
+[2026-12-09 15:51:36.091 -0800] INFO (12812): Redis connection closed
+stdout | tests/integration/profile.test.ts
+◇ injected env (2) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+[2026-12-09 15:51:38.752 -0800] INFO (3792): BullMq Redis connection established
+[2026-12-09 15:51:38.754 -0800] INFO (3792): Connected to Redis
+[2026-12-09 15:51:38.775 -0800] INFO (3792): Redis is ready
+[2026-12-09 15:51:42.985 -0800] INFO (3792): Redis connection closed
+✓ tests/integration/profile.test.ts (4 tests) 2347ms
+✓ Profile & Resume Integration Tests (4)
+✓ supports progressive onboarding and evaluates isComplete accurately even when years_of_experience is 0 964ms
+✓ uploads a PDF resume via multer + mocked Cloudinary and marks profile complete 457ms
+✓ rejects non-document file MIME types (e.g., image/png) with 400 343ms
+✓ blocks deleting resume when candidate has an active PENDING application 561ms
+
+Test Files 4 passed (4)
+Tests 22 passed (22)
+Start at 15:51:02
+Duration 40.12s (tests 42%, setup 30%, import 24%, transform 4%, worker 1%)
 
 Phase 17: Docker & Containerization (API + Worker + Postgres + Redis)
 
@@ -1088,72 +1227,3 @@ Solution
 which generally perform much better among engineers.
 
 -->
-
-   <!-- 
-   
-   What's Next?
-
-If this were my project roadmap:
-
-Plain Text
-Phase 11
-Bookmark Module
-
-Candidates can save jobs.
-
-Then:
-
-Plain Text
-Phase 12
-Interview / Hiring Workflow
-
-Then:
-
-Plain Text
-Phase 13
-File Uploads (Cloudinary)
-
-for:
-
-Plain Text
-Resume Upload
-Company Logos
-
-Then:
-
-Plain Text
-Phase 14
-Notifications
-
-Then:
-
-Plain Text
-Phase 15
-Testing
-
-(Jest / Vitest / Supertest)
-
-because by then the domain is stable.
-
-Phase 12
-✅ Cloudinary Resume Uploads
-
-Phase 13
-✅ Redis Caching
-
-Phase 14
-✅ Redis Rate Limiting
-
-Phase 15
-✅ Swagger/OpenAPI
-
-Phase 16
-✅ Vitest + Supertest
-
-Phase 17
-✅ Docker
-
-Phase 18
-✅ Deployment
-
-    -->

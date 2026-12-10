@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "lint": "eslint src",
-    "test": "node --test --allow-no-tests"
+    "test": "dotenv -e .env.test -- vitest run",
+    "test:watch": "dotenv -e .env.test -- vitest"
   },
   "repository": {
     "type": "git",
@@ -36,11 +37,15 @@
     "@types/pg": "^8.23.1",
     "@types/pino": "^7.0.4",
     "@types/pino-pretty": "^4.7.5",
+    "@types/supertest": "^7.2.1",
     "@types/swagger-ui-express": "^4.1.8",
+    "dotenv-cli": "^11.1.0",
     "pino": "^10.4.0",
     "prisma": "^7.10.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
