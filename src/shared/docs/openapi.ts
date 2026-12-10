@@ -10,6 +10,7 @@ import { registerJobDocs } from "../../modules/job/docs/job.docs.js";
 import { registerProfileDocs } from "../../modules/profile/docs/profile.docs.js";
 import { registerApplicationDocs } from "../../modules/application/docs/application.docs.js";
 import { registerBookmarkDocs } from "../../modules/bookmark/docs/bookmark.docs.js";
+import { registerNotificationDocs } from "../../modules/notification/docs/notification.docs.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -32,6 +33,7 @@ registerJobDocs(registry);
 registerProfileDocs(registry);
 registerApplicationDocs(registry);
 registerBookmarkDocs(registry);
+registerNotificationDocs(registry);
 
 const generator = new OpenApiGeneratorV3(registry.definitions);
 

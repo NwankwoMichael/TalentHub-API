@@ -137,36 +137,4 @@ export const registerAuthDocs = (registry: OpenAPIRegistry): void => {
       },
     },
   });
-
-  //   4. Document GET /auth/me (Protected route example)
-  registry.registerPath({
-    method: "get",
-    path: "/auth/me",
-    tags: ["Auth"],
-    summary: "Get currently authenticated user",
-    security: [{ bearerAuth: [] }], // lock icon in swagger UI
-    responses: {
-      200: {
-        description: "Current user retrieved",
-        content: {
-          "application/json": {
-            schema: z.object({
-              status: z.string().openapi({ example: "success" }),
-              data: z.object({
-                user: AuthUserResponseSchema,
-              }),
-            }),
-          },
-        },
-      },
-      401: {
-        description: "Missing or invalid Bearer token",
-        content: {
-          "application/json": {
-            schema: ErrorResponseSchema,
-          },
-        },
-      },
-    },
-  });
 };
