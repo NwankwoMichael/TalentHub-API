@@ -1187,6 +1187,8 @@ Duration 40.12s (tests 42%, setup 30%, import 24%, transform 4%, worker 1%)
 
 Phase 17: Docker & Containerization (API + Worker + Postgres + Redis)
 
+In this phase I will implement containerization of the different components/services that makes up TalentHub. So, instead of relying on individual, service specific scripts, I can just start everything at once via docker...
+
 Phase 18: Production Hardening & Deployment
 
   <!--
