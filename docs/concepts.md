@@ -1190,6 +1190,25 @@ Phase 17: Docker & Containerization (API + Worker + Postgres + Redis)
 In this phase I will implement containerization of the different components/services that makes up TalentHub. So, instead of relying on individual, service specific scripts, I can just start everything at once via docker...
 
 Phase 18: Production Hardening & Deployment
+This phase comprises of:
+
+1. HTTP Security & Proxy Hardening (src/app.ts):
+
+helmet: Sets protective HTTP response headers (X-Content-Type-Options, Strict-Transport-Security, X-Frame-Options) while keeping Swagger UI(/talenthub/api/v1/docs) inline assets working smoothly.
+
+app.set("trust proxy", 1): Ensures express-rate-limit reads the real client IP behind reverse proxies (Render, Railway, Fly.io, Nginx).
+
+Configurable CORS (CORS_ORIGIN): Locks down allowed origins in production while remaining convenient in local development.
+
+Liveness & Readiness Health Endpoint (GET /health): Verifies PostgreSQL (SELECT 1) + Redis (PING) connectivity so cloud platforms and load balancers can monitor service health
+
+2. Graceful Shutdown (src/server.ts):
+
+Handles SIGINT and SIGTERM by closing the HTTP server -> stopping the BullMQ notification worker (stopNotificationWorker()) -> disconnecting Prisma and Redis cleanly before exiting
+
+3. GitHub Actions CI/CD workflow (.github/workflows/ci.yml):
+
+Spins up PostgreSQL 16 and Redis 7 service containers on every push/PR to main and dev, then runs npm ci, npm run typecheck, npm run build, npm test (all 22 integration tests), and a Docker image build check.
 
   <!--
 

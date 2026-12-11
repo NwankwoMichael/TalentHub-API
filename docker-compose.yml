@@ -40,6 +40,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: talenthub-api:latest
     container_name: talenthub-api
     restart: unless-stopped
     depends_on:
@@ -56,6 +57,25 @@ services:
       PORT: 5005
       # Override hostnames to target Docker service names inside the compose network
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-talenthub}?schema=public
+      REDIS_URL: redis://redis:6379
+
+  worker:
+    image: talenthub-api:latest
+    container_name: talenthub-worker
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER"-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-talenthub}?schema=public
       REDIS_URL: redis://redis:6379
 
 volumes:

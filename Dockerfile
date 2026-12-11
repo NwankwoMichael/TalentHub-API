@@ -13,9 +13,13 @@ COPY prisma7.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
 
-# Generate Prisma Client (requires a placeholder DATABASE_URL for prisma7.config.ts) & compile TS -> dist/
-RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" npx prisma generate --config prisma7.config.ts
-RUN npm run build
+# # Generate Prisma Client (requires a placeholder DATABASE_URL for prisma7.config.ts) & compile TS -> dist/
+# RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" npx prisma generate --config prisma7.config.ts
+# RUN npm run build
+
+# Generate Prisma Client & compile TypeScript -> dist/
+RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" npm run build
+
 
 # Stage 2: Production Runtime
 FROM node:22-alpine AS runner
@@ -41,4 +45,6 @@ EXPOSE 5005
 
 # Apply pending database migrations and start the Express + BullMQ worker server
 CMD ["sh", "-c", "npx prisma migrate deploy --config prisma7.config.ts && node dist/server.js"]
+
+
 
