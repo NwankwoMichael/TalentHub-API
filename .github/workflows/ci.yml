@@ -69,7 +69,7 @@ jobs:
         run: npx prisma validate --config prisma7.config.ts
 
       - name: Generate Prisma Client
-        run: npx prisma generate --config prisma7,config.ts
+        run: npx prisma generate --config prisma7.config.ts
 
       - name: Run TypeScript typecheck
         run: npm run typecheck
