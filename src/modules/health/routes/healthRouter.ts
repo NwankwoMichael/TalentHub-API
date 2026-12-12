@@ -5,8 +5,10 @@ import {
   getDBHealthStatus,
 } from "../controllers/healthController.js";
 
-export const healthRouter = Router();
+const healthRouter = Router();
 
 healthRouter.get("/health", getHealth);
 
 healthRouter.get("/health/db", getDBHealthStatus);
+
+export { healthRouter };
