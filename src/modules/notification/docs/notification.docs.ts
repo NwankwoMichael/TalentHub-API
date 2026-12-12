@@ -85,6 +85,7 @@ export const registerNotificationDocs = (registry: OpenAPIRegistry): void => {
   registry.registerPath({
     method: "patch",
     path: "/notifications/{id}/read",
+    tags: ["Notifications"],
     summary: "Mark a single notification as read",
     security: [{ bearerAuth: [] }],
     request: { params: NotificationIdParamSchema },
