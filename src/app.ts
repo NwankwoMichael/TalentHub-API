@@ -19,6 +19,7 @@ export function createApp() {
           scriptSrc: ["'self'", "'unsafe-inline'"],
           styleSrc: ["'self'", "'unsafe-inline'", "https:"],
           imgSrc: ["'self'", "data:", "https:"],
+          upgradeInsecureRequests: null,
         },
       },
     }),
