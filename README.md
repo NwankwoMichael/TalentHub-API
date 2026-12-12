@@ -24,7 +24,7 @@
 | Resource                                | Link                                                                                                     |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------------------- |
 | 💻 **GitHub Repository**                | [github.com/NwankwoMichael/TalentHub-API](https://github.com/NwankwoMichael/TalentHub-API)               |
-| 🚀 **Live API**                         | [http://13.51.250.214](http://13.51.250.214)                                                             |
+| 🚀 **Live API**                         | [http://13.51.250.214](http://13.51.250.214/talenthub/v1/system/health)                                  |
 | 📘 **Interactive Swagger UI**           | [http://13.51.250.214/talenthub/api/v1/docs](http://13.51.250.214/talenthub/api/v1/docs)                 |
 | 📄 **OpenAPI 3.0 JSON Specification**   | [http://13.51.250.214/talenthub/api/v1/docs.json](http://13.51.250.214/talenthub/api/v1/docs.json)       |
 | ❤️ **Liveness Health Check**            | [http://13.51.250.214/talenthub/v1/system/health](http://13.51.250.214/talenthub/v1/system/health)       |
