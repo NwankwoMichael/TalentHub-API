@@ -5,6 +5,7 @@ import { globalErrorHandler } from "./shared/middleware/globalErrorHandler.js";
 import { talenthubSystemRouter } from "./shared/talentHubRouters/talentHubSystemRouter.js";
 import { talentHubAPIRouter } from "./shared/talentHubRouters/talentHubAPIRouters.js";
 import { talenthubDocsRouter } from "./shared/talentHubRouters/talentHubDocsRouter.js";
+import { rootRouter } from "./modules/root/route/rootRouter.js";
 
 export function createApp() {
   const app = express();
@@ -44,6 +45,8 @@ export function createApp() {
       limit: "1mb",
     }),
   );
+
+  app.use("/", rootRouter);
 
   app.use("/talenthub/api/v1", talenthubDocsRouter);
 
