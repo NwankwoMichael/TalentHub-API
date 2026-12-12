@@ -6,6 +6,7 @@ export const getApiInfo = catchAsync(
     res.status(200).json({
       success: true,
       service: "TalentHub API",
+      description: "Event-driven recruitment platform REST API",
       status: "operational",
       version: "1.0.0",
       documentation: "/talenthub/api/v1/docs",
